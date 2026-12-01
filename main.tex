@@ -570,7 +570,7 @@ pub struct WalletPK {
 }
 \end{minted}
 
-As structs PKey, providas pela crate openssl, representam as chaves de assinatura e de veriicacao. Na carteira pública, os available_utxos são um vetor ordenado utilizado para encontrar mais rapidamente os UTXOs a serem utilizados em cada operação.
+As structs PKey, providas pela crate openssl, representam as chaves de assinatura e de veriicacao. Na carteira pública, os \texttt{available\_utxos} são um vetor ordenado utilizado para encontrar mais rapidamente os UTXOs a serem utilizados em cada operação.
 
 \subsubsection{O sistema \textit{online}}
 
@@ -594,18 +594,22 @@ Um bloco (referido nessa seção como \texttt{b}) é aceito pelo node se, em ord
 
 \subsubsubsection{Mineração}
 
-A funcao de mineração \texttt{mining_loop} esta definida no arquivo src/node/miner.rs. Enquando o node esta executando, ela executa os seguintes passos:
+A função de mineração \texttt{mining\_loop} está definida no arquivo \texttt{src/node/miner.rs}. Enquanto o node está executando, ela executa os seguintes passos:
 
 \begin{itemize}
-	\item Espera por \texttt{min_block_interval + jitter}, sendo jitter um nonce que diminui a frequencia de forks entre nodes que mineram em velocidades similares.
-	\item Constroi um Block::candidate utilizando a transaction_pool.
+	\item Espera por \texttt{min\_block\_interval + jitter}, sendo \texttt{jitter} um nonce que diminui a frequência de forks entre nodes que mineram em velocidades similares.
+	\item Constrói um \texttt{Block::candidate} utilizando a \texttt{transaction\_pool}.
 	\item Tenta minerar o bloco, parando a cada 4096 tentativas para checar se o utlimo bloco da cadeia ainda eh o mesmo, ou seja, se nenhum bloco novo foi adicionado.
 	\item Se eh bem sucedido na mineracao, tenta adicionar o bloco recem minerado no topo da cadeia.
 \end{itemize}
 
-A dificuldade de mineracao eh uma constante (PROOF_OF_WORK_DIFFICULTY, no codigo), pois recalcula-la adicionaria uma camada de complexidade aa moeda que nao seria necessaria para fins de prototipagem.
+A dificuldade de mineração é uma constante (\texttt{PROOF\_OF\_WORK\_DIFFICULTY}, no código), pois recalculá-la adicionaria uma camada de complexidade à moeda que não seria necessária para fins de prototipagem.
 
-\subsubsubsection{Conflitos e resolucao de cadeia}
+\subsubsubsection{Conflitos e resolução de cadeia}
+
+Se há sinais de divergência entre diferentes cadeias, o node irá enviar a todos os nodes conectados a ele a mensagem \texttt{GetChain}, irá checar a consistência de cada uma, e adotar a cadeia mais longa, caso alguma o seja.
+
+A função \texttt{replace\_chain} encontra o fork entre as duas cadeias (a própria e a mais longa encontrada), retorna cada transação do fork abandonado (ignorando coinbases) a uma pool unificada, readiciona as informações que haviam sido consolidadas nos blocos abandonados ao \texttt{pending\_offline} para que sejam remineradas, faz a troca do fork pelo da cadeia mais longa e finalmente refiltra a \texttt{transaction\_pool} da cadeia completa.
 
 \subsubsection{O sistema \textit{offline}}
 
