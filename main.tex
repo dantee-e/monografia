@@ -570,7 +570,46 @@ pub struct WalletPK {
 }
 \end{minted}
 
-As structs PKey, providas pela crate openssl, representam as chaves de assinatura e de veriicacao. Na carteira pública, os \texttt{available\_utxos} são um vetor ordenado utilizado para encontrar mais rapidamente os UTXOs a serem utilizados em cada operação.
+As structs PKey, providas pela crate openssl, representam as chaves de assinatura e de verificacao. Na carteira pública, os \texttt{available\_utxos} são um vetor ordenado utilizado para encontrar mais rapidamente os UTXOs a serem utilizados em cada operação.
+
+\subsubsubsection{As mensagens}
+
+As mensagens trocadas entre os nodes sao definidas no enum Message, que eh declarado como a seguir:
+
+\begin{minted}{rust}
+pub enum Message {
+    CheckBlock(BlockHeader),
+    Block(Block),
+    Transaction(Transaction),
+    NewNode(ConnectedNodeInfo),
+    #[allow(dead_code)]
+    KeyRefresh,
+    CheckTransaction(TransactionHeader),
+    GetData(GetDataMessage),
+    /// Asks for every block of the node's chain, answered with a `Vec<Block>`. Used to resolve
+    /// chain conflicts.
+    GetChain,
+    /// Answered with 200, used to know if a node is alive
+    Ping,
+    /// Asks for the unspent outputs of a key, answered with a `Vec<UTXO>`
+    GetUtxos(PublicKey),
+    /// DKG of the CAR and threshold signatures between the nodes holding it
+    Dtss(SignedDtssMessage),
+    /// A CVR whose DKG finished, to be mined
+    NetworkKey(NetworkKeyRecord),
+    /// σ_rede(txd) of a deposit, to be mined
+    DepositAuthorization(DepositAuthorization),
+    /// An offline wallet submitting its local chain, to be mined
+    Resync(ResyncRecord),
+    /// Asks for the authorization of the deposit with this txid, answered with a
+    /// `DepositAuthorization` (404 while there is none)
+    GetDepositAuthorization([u8; 32]),
+    /// Asks for every CVR, answered with a `Vec<NetworkKeyRecord>`
+    GetNetworkKeys,
+}
+\end{minted}
+
+% TODO
 
 \subsubsection{O sistema criptográfico}
 
@@ -637,18 +676,23 @@ Um processo separado mantem um registro de \texttt{ConnectedNodeInfo} *definir i
 A lista completa eh comparada com a lista antiga: os nodes novos sao notificados da existencia do node realizando a varredura, enquanto os que desaparecem sao removidos do set de nodes conectados.
 
 \subsubsubsection{Mensagens}
-Toda a comunicacao entre nodes eh feita por meio do endpoint /messages, que recebe uma Message serializada em JSON.
+Toda a comunicacao entre nodes eh feita por meio do endpoint /messages, que recebe uma Message serializada em JSON. A funcao \texttt{send_message} faz um POST a todos os nodes conectados aa rede. CVRs, autorizacoes e resyncs sao validados primeiramente nas funcoes add_pending_*, e depois repassadas para todos os peers. Um detalhe importante eh que GetChain responde com a cadeia inteira, o que eh sustentavel apenas em uma escala de prototipo. Caso o projeto seja utilizado na pratica, isso deve ser consertado previamente.
 
-
+\subsubsubsection{O esquema DTSS}
+TODO
 
 
 \subsubsection{O sistema \textit{offline}}
 
 Em adicao ao sistema online, que tem fundamentacao compartilhada a muitas criptomoedas, o sistema offline o grande ponto de inovacao deste trabalho, implementando conceitos novos no mundo das criptomoedas.
 
+
+
 \subsection{Testes e avaliação}
 
 Com a criptomoeda plenamente implementada, a abordagem desenvolvida ao longo do projeto foi comparada com outras formas de pagamento \textit{offline} de criptomoedas. Foi dado enfoque parcial às teorias, pois as aplicações de software desenvolvidas nesse e em outros projetos tendem a ser protótipos, elaborados com menos atenção do que necessário quando se trabalha com aplicações criptográficas.
+
+Apesar disso, uma extensa suite de testes automaaticos foi adicionado ao repositorio para aproximar o comportamento efetivo do comportamento desejado; muitos foram elaborados antes do desenvolvimento das features em si, numa abordagem de Test Driven Development, enquanto outros foram feitos para garantir que o comportamento se mantinha ao longo do desenvolvimento
 
 % ══════════════════════════════════════════════════════════════
 \section{Resultados}
