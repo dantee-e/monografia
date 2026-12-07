@@ -572,7 +572,7 @@ pub struct WalletPK {
 
 As structs PKey, providas pela crate openssl, representam as chaves de assinatura e de veriicacao. Na carteira pública, os \texttt{available\_utxos} são um vetor ordenado utilizado para encontrar mais rapidamente os UTXOs a serem utilizados em cada operação.
 
-\subsubsection{O sistema \textit{online}}
+\subsubsection{O sistema criptográfico}
 
 O sistema online segue um \textit{design} convencional, baseando-se amplamente, apesar de não estritamente, na implementação do Bitcoin. Diversas características presentes no Bitcoin, como um protocolo customizado de comunicação entre os nodes, foram dispensadas em nome de tornar o protótipo funcional no tempo disposto para a realização do trabalho.
 
@@ -611,11 +611,40 @@ Se há sinais de divergência entre diferentes cadeias, o node irá enviar a tod
 
 A função \texttt{replace\_chain} encontra o fork entre as duas cadeias (a própria e a mais longa encontrada), retorna cada transação do fork abandonado (ignorando coinbases) a uma pool unificada, readiciona as informações que haviam sido consolidadas nos blocos abandonados ao \texttt{pending\_offline} para que sejam remineradas, faz a troca do fork pelo da cadeia mais longa e finalmente refiltra a \texttt{transaction\_pool} da cadeia completa.
 
+\subsubsection{Networking}
+
+\subsubsubsection{Runtime do node}
+
+A parte do node responsavel por networking eh composta por tres partes principais: um TcpListener ouvindo na porta 9473 (por default; outras portas podem ser utilizadas) servido por uma thread pool customizada, o NodeState, ja abordado antes neste documento, e uma socket Unix utilizada apenas para enviar um SIGKILL para o node, que roda em um processo headless.
+
+O node tem alguns endpoints pelos quais outros nodes e usuarios da rede podem interagir com ele. Estes sao:
+
+\begin{itemize}
+	\item \texttt{GET /index.html}: landing page para analise do funcionamento do node por humanos
+	\item \textttt{GET /favicon.ico}: icone para o navegador
+	\item \textttt{GET /status}: JSON com status (online, offline), block height da chain, hash do ultimo bloco, peers, eligible nodes, tamanho da pool
+	\item \textttt{GET /get-transaction-pool}: a transaction pool em formato JSON
+	\item \textttt{POST /submit-transaction}: submissao de transacoes *cheque se eh isso mesmo*
+	\item \textttt{POST /messages}: o ponto de comunicação P2P: todas as mensagens entre nodes sao trocadas por meio dessse endpoint, sendo serializadas em \texttt{Message}
+\end{itemize}
+
+Os pacotes HTTP sao parsed por uma funcao customizada, \texttt{parse_http_request}, que retorna um \texttt{HTTPRequest} cujo metodo \texttt{Method} eh um enum carregando o payload. *definir ambas structs na secao de codigo*
+
+\subsubsubsection{Descoberta de nodes}
+
+Um processo separado mantem um registro de \texttt{ConnectedNodeInfo} *definir isso aqui na secao de codigo* -> instante no qual o node se comunicou pela ultima vez. Os nodes fazem posts ao endpoint /register a cada 2 segundos e recebem a lista de nodes "vivos". O resultado com base nas respostas substitui o set de peers, para que a lista do node seja exatamente a lista de nodes conectados na rede.
+
+A lista completa eh comparada com a lista antiga: os nodes novos sao notificados da existencia do node realizando a varredura, enquanto os que desaparecem sao removidos do set de nodes conectados.
+
+\subsubsubsection{Mensagens}
+Toda a comunicacao entre nodes eh feita por meio do endpoint /messages, que recebe uma Message serializada em JSON.
+
+
+
+
 \subsubsection{O sistema \textit{offline}}
 
 Em adicao ao sistema online, que tem fundamentacao compartilhada a muitas criptomoedas, o sistema offline o grande ponto de inovacao deste trabalho, implementando conceitos novos no mundo das criptomoedas.
-
-
 
 \subsection{Testes e avaliação}
 
